@@ -1,0 +1,41 @@
+# Local runtime, databases, and personal question banks
+data/
+test-data/
+*.db
+*.db-*
+*.sqlite*
+.env
+.env.*
+
+# Python / Node environments & caches
+.venv/
+__pycache__/
+*.pyc
+vendor/
+node_modules/
+
+# Logs, temp files, archives
+*.log
+*.tmp
+*.zip
+
+# Local screenshots & non-open-source personal media assets
+*.jpg
+*.jpeg
+*.png
+web/assets/*.png
+web/assets/*.jpg
+web/assets/*.jpeg
+web/assets/*.mp4
+web/assets/*.mp3
+web/assets/*.m4a
+
+# Local ad-hoc dev/debug scripts (keep official check.cjs, test_local.py, test_summary.py)
+check-*.cjs
+group-check.cjs
+pdf-*.cjs
+ui-check.cjs
+work-test.cjs
+repack.py
+testzip.py
+trial_work.py
