@@ -43,6 +43,19 @@ const motion = (() => {
     );
   }
 
+  const localClips=new Map()
+  function useLocalClip(file) {
+    const scene=document.body.dataset.theme
+    const previous=localClips.get(scene)
+    const wall=one("#wall")
+    stopWall(wall)
+    wall.replaceChildren()
+    wall.classList.remove("arriving")
+    if(previous)URL.revokeObjectURL(previous)
+    if(file)localClips.set(scene,URL.createObjectURL(file))
+    else localClips.delete(scene)
+    ambient()
+  }
   function makeVideo(wall, scene, loop) {
     const video = document.createElement("video");
     video.dataset.scene = scene;
@@ -51,7 +64,7 @@ const motion = (() => {
     video.preload = "auto";
     video.disablePictureInPicture = true;
     video.setAttribute("aria-hidden","true");
-    video.src = window.sceneMedia?.(scene) ?? "assets/" + scene + ".mp4" + (scene.startsWith("sea") ? "?v=4k" : "");
+    video.src = localClips.get(scene) ?? window.sceneMedia?.(scene) ?? "assets/" + scene + ".mp4" + (scene.startsWith("sea") ? "?v=4k" : "");
     wall.append(video);
     return video;
   }
@@ -65,7 +78,7 @@ const motion = (() => {
   function ambient() {
     const wall = one("#wall");
     const theme = document.body.dataset.theme;
-    if (document.documentElement.hasAttribute("data-plain") || !enabled() || !["forest","snow","sea"].includes(theme)) {
+    if (document.documentElement.hasAttribute("data-plain") || !enabled() || (!localClips.has(theme) && !window.tiyuMedia?.has(theme+".mp4"))) {
       stopWall(wall);
       wall.replaceChildren();
       wall.classList.remove("arriving");
@@ -75,7 +88,7 @@ const motion = (() => {
       const loop = makeVideo(wall, theme, true);
       loop.onplaying = () => loop.classList.add("ready");
       loop.onerror = () => loop.classList.remove("ready");
-      if (theme === "sea") {
+      if (theme === "sea" && !localClips.has(theme) && window.tiyuMedia?.has("sea-intro.mp4")) {
         const intro = makeVideo(wall, "sea-intro", false);
         const active = () => wall === one("#wall") && intro.parentNode === wall;
         wall.classList.add("arriving");
@@ -352,6 +365,7 @@ const motion = (() => {
     );
   }
   return {
+    useLocalClip,
     capture,
     update,
     configure,

@@ -18,7 +18,9 @@ const aiPrompts=[
 let middleTab='explain',peekPins=false,qSlot=0,ansSlot=0,activeOrder=null,activeOrderQ=null,requeued=new Set()
 const aiScrollPos=new Map()
 const kinds=['单选','多选','判断']
-const artLogo=()=>document.documentElement.hasAttribute('data-plain')?icon('book-open',28):'<span class="art logo"></span>'
+const hasArt=window.tiyuMedia?.has('0.png')&&!document.documentElement.hasAttribute('data-plain')
+document.documentElement.toggleAttribute('data-art',!!hasArt)
+const artLogo=()=>!hasArt?icon('book-open',28):'<span class="art logo"></span>'
 function book(b,i){
  const parts=(b?.name||['学习资料','示例题库'][i]).split(' · ')
  const title=parts.length>1?parts[1]:parts[0]

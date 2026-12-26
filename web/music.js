@@ -15,10 +15,14 @@
     <div id="songs"></div>`
   document.body.append(panel)
   const get=id=>panel.querySelector('#'+id)
-  const tracks=['woods','alpine'].map((key,i)=>({name:['林间慢语','雪山回响'][i],src:window.roomMusic?.[key]||'assets/'+key+'.mp3'}))
-  const seaTrack=tracks.length
-  tracks.push({name:'落日灯塔 · 情绪都藏在耳机里',src:'assets/sea.m4a'})
-  let index=state.theme==='sea'?seaTrack:state.theme==='snow'?1:0
+  const tracks=[
+    {scene:'forest',name:'林间慢语',file:'woods.mp3'},
+    {scene:'snow',name:'雪山回响',file:'alpine.mp3'},
+    {scene:'sea',name:'落日灯塔',file:'sea.m4a'}
+  ].filter(t=>window.tiyuMedia?.has(t.file)).map(t=>({...t,src:'assets/'+t.file}))
+  const seaTrack=tracks.findIndex(t=>t.scene==='sea')
+  const initial=()=>Math.max(0,tracks.findIndex(t=>t.scene===state.theme))
+  let index=initial()
   let sceneMusic=false
   const time=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
   const setIcon=(id,title,glyph)=>{
@@ -29,6 +33,7 @@
   }
   function sync(){
     const playing=!audio.paused&&!audio.error
+    for(const name of ['previousSong','nextSong','repeatSong','trackList'])get(name).disabled=!tracks.length
     document.body.classList.toggle('withMusic',playing)
     get('musicState').textContent=audio.error?'无法播放，请换一首':(playing?'正在播放':audio.currentTime?'已暂停':'准备播放')+' · '+(audio.loop?'单曲循环':'列表循环')
     setIcon('playSong',playing?'暂停':'播放',playing?'pause':'play')
@@ -36,6 +41,11 @@
     get('songVolume').value=Math.round(audio.volume*100)
     get('level').textContent=(audio.muted?0:get('songVolume').value)+'%'
     get('repeatSong').setAttribute('aria-pressed',String(audio.loop))
+    if(!tracks.length){
+      get('songName').textContent='添加本地音乐'
+      get('musicState').textContent='仅在本次打开的页面中播放'
+      setIcon('playSong','选择音乐','folder-open')
+    }
     refresh()
   }
   function progress(){
@@ -58,7 +68,7 @@
     audio.src=track.src
     get('songName').textContent=track.name
     get('songName').title=track.name
-    panel.querySelector('.album').classList.toggle('winter',index===1||index>seaTrack&&state.theme==='snow')
+    panel.querySelector('.album').classList.toggle('winter',(track.scene||state.theme)==='snow')
     panel.querySelector('.album').classList.toggle('seaside',index===seaTrack)
     get('songs').replaceChildren(...tracks.map((item,j)=>{
       const line=document.createElement('button')
@@ -77,7 +87,7 @@
   audio.onloadedmetadata=audio.ontimeupdate=progress
   audio.onplay=audio.onpause=audio.onerror=sync
   audio.onended=()=>select(index+1)
-  get('playSong').onclick=()=>audio.paused?play():audio.pause()
+  get('playSong').onclick=()=>!tracks.length?get('musicFiles').click():audio.paused?play():audio.pause()
   get('nextSong').onclick=()=>select(index+1)
   get('previousSong').onclick=()=>select(index-1)
   get('seekSong').oninput=e=>audio.currentTime=+e.target.value
@@ -99,13 +109,14 @@
   }
   get('closeMusic').onclick=()=>panel.hidePopover()
   document.addEventListener('room-select',({detail})=>{
-    if(detail==='sea'){
+    if(detail==='sea'&&seaTrack>=0){
       if(index!==seaTrack || !sceneMusic) select(seaTrack,true,true)
       else if(audio.paused) play()
     }else if(sceneMusic){
       audio.pause()
-      select(detail==='snow'?1:0,false)
+      select(initial(),false)
     }
   })
-  select(index,false,index===seaTrack)
+  if(tracks.length)select(index,false,index===seaTrack)
+  else{sync();progress()}
 })()

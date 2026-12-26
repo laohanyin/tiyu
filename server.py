@@ -643,6 +643,17 @@ async def prepare(task:Task):
     return {"questions":valid,"rejected":len(rows)-len(valid)}
 
 
+# Only expose the availability of named optional media, never list the user's files.
+@app.get("/media.js")
+def media_manifest():
+    allowed = ("0.png", "forest.mp4", "snow.mp4", "sea.mp4", "sea-intro.mp4",
+               "woods.mp3", "alpine.mp3", "sea.m4a")
+    assets = ROOT / "web" / "assets"
+    names = [name for name in allowed if (assets / name).is_file()]
+    return Response("window.tiyuMedia = new Set(" + json.dumps(names) + ");",
+                    media_type="application/javascript")
+
+
 app.mount("/",StaticFiles(directory=ROOT/"web",html=True),name="web")
 if __name__=="__main__":
     import uvicorn

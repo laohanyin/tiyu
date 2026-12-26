@@ -399,13 +399,16 @@ async function action(act,n,val){
         Object.values(rooms)
           .map(
             (x, i) =>
-              `<button class="block outline scene" data-do="scene:${i}" style="background-image:linear-gradient(transparent,#0009),${["url(assets/forest.png)", "url(assets/snow.png)", "linear-gradient(120deg,#31231c,#123c31)", "url(assets/sea.jpg)"][i]}">${x} ${state.theme === Object.keys(rooms)[i] ? "✓" : ""}</button>`,
+              `<button class="block outline scene" data-do="scene:${i}" style="background-image:linear-gradient(transparent,#0009),${["url(assets/forest-public.webp)", "url(assets/snow-public.webp)", "linear-gradient(120deg,#31231c,#123c31)", "url(assets/sea-public.webp)"][i]}">${x} ${state.theme === Object.keys(rooms)[i] ? "✓" : ""}</button>`,
           )
           .join("") +
           '<label class="motion-setting"><input id="motionSwitch" type="checkbox" ' +
           (state.motion !== false ? "checked" : "") +
-          ">界面动效与视频背景</label>",
+          ">界面动效与视频背景</label>" +
+          `<div class="clipControls"><label>为当前场景选择本地视频<input id="localClip" type="file" accept="video/mp4,video/webm"></label>${btn("resetClip","恢复默认")}</div>`,
       );
+    case "resetClip":
+      motion.useLocalClip(null);dialog.close();return
     case "scene":
       state.theme = Object.keys(rooms)[n];
       document.dispatchEvent(new CustomEvent('room-select',{detail:state.theme}));
@@ -433,6 +436,12 @@ document.addEventListener('click',async e=>{
  }
 })
 document.onchange=e=>{
+ if(e.target.id==='localClip'&&e.target.files[0]){
+   const file=e.target.files[0]
+   if(!document.createElement('video').canPlayType(file.type))return toast('请选择浏览器支持的 MP4 或 WebM 视频')
+   state.motion=true;save();motion.useLocalClip(file);motion.configure(true);dialog.close()
+   return toast(motion.enabled?'当前场景已切换，刷新后恢复默认':'请先关闭系统的减少动态效果设置')
+ }
  if(e.target.id==='motionSwitch'){state.motion=e.target.checked;motion.configure(state.motion);save()}
  if(e.target.name==='source')mode=Number(e.target.value)
 }
